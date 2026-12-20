@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>訂貨單 B701-01D (A4 橫式互動版)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 基本字體與重置 */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "PMingLiU", "MingLiU", "Noto Serif TC", "Microsoft JhengHei", sans-serif;
+      background-color: #e5e7eb;
+      color: #000;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* A4 橫式紙張容器：297mm x 210mm */
+    .a4-sheet {
+      width: 297mm;
+      height: 202mm; /* 預留上下列印邊距 4mm */
+      background: #fff;
+      margin: 12px auto;
+      padding: 3mm 4mm 2mm 4mm;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 表格核心線框 */
+    table.form-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.form-table th,
+    table.form-table td {
+      border: 1px solid #000;
+      padding: 0;
+      vertical-align: middle;
+      font-size: 11px;
+      line-height: 1.15;
+    }
+    .header-label {
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      padding: 1px 2px;
+      background: #fff;
+    }
+
+    /* 仿手寫/套印輸入框 */
+    input.cell-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      font-size: 12px;
+      color: #0f3d91; /* 螢幕顯示藍筆感，列印可維持清晰或依瀏覽器設定 */
+      padding: 1px 3px;
+      text-align: center;
+    }
+    input.cell-input.text-left {
+      text-align: left;
+    }
+    input.cell-input:focus {
+      background-color: #fef9c3;
+    }
+    /* 移除非 focus 狀態時的 datalist 下拉箭頭（保持整潔，focus 時顯示） */
+    input.cell-input::-webkit-calendar-picker-indicator {
+      opacity: 0;
+      transition: opacity 0.15s;
+      cursor: pointer;
+    }
+    input.cell-input:hover::-webkit-calendar-picker-indicator,
+    input.cell-input:focus::-webkit-calendar-picker-indicator {
+      opacity: 0.65;
+    }
+
+    /* 直書標籤 */
+    .vertical-text {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 2px;
+      font-weight: 700;
+      text-align: center;
+      margin: 0 auto;
+    }
+
+    /* 可點擊勾選方框 */
+    .chk-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 10.5px;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+    .chk-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 11px;
+      height: 11px;
+      border: 1px solid #000;
+      background: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+      color: #0f3d91;
+      flex-shrink: 0;
+    }
+    .chk-item.checked .chk-box::after {
+      content: "✓";
+      display: block;
+      transform: translateY(-0.5px);
+    }
+
+    /* 右側側邊欄排版 */
+    .sidebar {
+      border-top: 1px solid #000;
+      border-right: 1px solid #000;
+      border-bottom: 1px solid #000;
+      padding: 3px 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 10.5px;
+      background: #fff;
+    }
+
+    /* 底部簽核列 */
+    .sign-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      padding-top: 3px;
+      height: 15mm;
+      position: relative;
+    }
+    .sign-col {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex: 1;
+    }
+    .sign-label {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .sign-input {
+      width: 72px;
+      height: 100%;
+      border: 1px dashed #cbd5e1;
+      border-radius: 3px;
+      font-size: 11px;
+      text-align: center;
+      color: #0f3d91;
+      background: transparent;
+      outline: none;
+    }
+
+    /* 列印專用樣式 */
+    @page {
+      size: A4 landscape;
+      margin: 4mm;
+    }
+    @media print {
+      body {
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .a4-sheet {
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        width: 100%;
+        height: 201mm;
+      }
+      input.cell-input::-webkit-calendar-picker-indicator {
+        display: none !important;
+      }
+      input.cell-input,
+      .sign-input {
+        color: #000 !important;
+        border: none !important;
+      }
+      .chk-box {
+        color: #000 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部操作工具列（列印時隱藏） -->
+  <div class="no-print sticky top-0 z-50 bg-slate-900 text-white shadow-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <span class="font-bold text-base tracking-wide">訂貨單 B701-01D</span>
+      <span class="text-xs bg-slate-700 px-2 py-0.5 rounded text-slate-200">A4 橫式 297×210mm｜所有欄位支援下拉選單與手動輸入自動記憶</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" onclick="loadSampleData()" class="px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-500 rounded transition cursor-pointer">
+        載入範例資料 (豪竑)
+      </button>
+      <button type="button" onclick="clearForm()" class="px-3 py-1.5 text-xs font-medium bg-amber-600 hover:bg-amber-500 rounded transition cursor-pointer">
+        清空表單
+      </button>
+      <button type="button" onclick="openMenuModal()" class="px-3 py-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-500 rounded transition cursor-pointer">
+        管理下拉選單 (JSON)
+      </button>
+      <button type="button" onclick="window.print()" class="px-4 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 rounded shadow transition cursor-pointer">
+        列印 / 另存 A4 PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- 通知 Toast -->
+  <div id="toast" class="no-print fixed bottom-4 right-4 z-50 bg-slate-800 text-white text-xs px-4 py-2 rounded shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <!-- 管理下拉選單彈窗 -->
+  <div id="menuModal" class="no-print fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between px-4 py-3 border-b">
+        <h3 class="font-bold text-slate-800">管理下拉選單資料 (JSON)</h3>
+        <button type="button" onclick="closeMenuModal()" class="text-slate-500 hover:text-slate-800 text-lg font-bold px-2">&times;</button>
+      </div>
+      <div class="p-4 flex-1 overflow-auto">
+        <p class="text-xs text-slate-600 mb-2">
+          您可以直接編輯下方 JSON 來新增、修改各欄位的預設下拉選項，或複製備份。手動在表單輸入新內容時，系統也會自動加入對應選單並儲存在瀏覽器中。
+        </p>
+        <textarea id="menuJsonText" class="w-full h-72 font-mono text-xs border border-slate-300 rounded p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t bg-slate-50 rounded-b-lg">
+        <div class="flex gap-2">
+          <button type="button" onclick="exportMenuJson()" class="px-3 py-1.5 text-xs bg-slate-700 hover:bg-slate-600 text-white rounded cursor-pointer">下載 JSON</button>
+          <button type="button" onclick="resetDefaultMenu()" class="px-3 py-1.5 text-xs bg-rose-600 hover:bg-rose-500 text-white rounded cursor-pointer">還原預設選單</button>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeMenuModal()" class="px-3 py-1.5 text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 rounded cursor-pointer">取消</button>
+          <button type="button" onclick="saveMenuJson()" class="px-4 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white rounded cursor-pointer">套用並儲存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- A4 橫式訂貨單主體 -->
+  <div class="a4-sheet" id="orderForm">
+
+    <!-- 1. 頂部標題列 -->
+    <div class="flex items-end justify-between mb-1">
+      <!-- 左上：訂單種類 / 廠別 -->
+      <table class="form-table" style="width: 46mm; flex-shrink: 0;">
+        <tr style="height: 6.2mm;">
+          <td class="header-label" style="width: 18mm;">訂單種類</td>
+          <td><input class="cell-input" list="dl_order_type" data-key="order_type" /></td>
+        </tr>
+        <tr style="height: 6.2mm;">
+          <td class="header-label">廠　　別</td>
+          <td><input class="cell-input" list="dl_factory" data-key="factory" /></td>
+        </tr>
+      </table>
+
+      <!-- 中央大標題 -->
+      <div class="text-center flex-1 pb-0.5">
+        <span style="font-size: 22px; font-weight: 700; letter-spacing: 1.4em; padding-left: 1.4em; border-bottom: 1.5px solid #000;">訂貨單</span>
+      </div>
+
+      <!-- 右上：訂單號碼 / 訂貨日期 -->
+      <table class="form-table" style="width: 52mm; flex-shrink: 0;">
+        <tr style="height: 6.2mm;">
+          <td class="header-label" style="width: 18mm;">訂單號碼</td>
+          <td colspan="3"><input class="cell-input font-bold" list="dl_order_no" data-key="order_no" /></td>
+        </tr>
+        <tr style="height: 6.2mm;">
+          <td class="header-label">訂貨日期</td>
+          <td style="width: 11mm;"><input class="cell-input" placeholder="年" list="dl_year" data-key="year" /></td>
+          <td style="width: 11mm;"><input class="cell-input" placeholder="月" list="dl_month" data-key="month" /></td>
+          <td style="width: 11mm;"><input class="cell-input" placeholder="日" list="dl_day" data-key="day" /></td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- 2. 客戶與地點資訊區 -->
+    <table class="form-table" style="margin-bottom: -1px;">
+      <colgroup>
+        <col style="width: 18mm;" />
+        <col style="width: 28mm;" />
+        <col style="width: 11mm;" />
+        <col style="width: 40mm;" />
+        <col style="width: 11mm;" />
+        <col style="width: 120mm;" />
+        <col style="width: 10mm;" />
+        <col style="width: 51mm;" />
+      </colgroup>
+      <tr style="height: 6.8mm;">
+        <td class="header-label">客戶代號</td>
+        <td><input class="cell-input" list="dl_cust_code" data-key="cust_code" /></td>
+        <td class="header-label">名稱</td>
+        <td><input class="cell-input text-left" list="dl_cust_name" data-key="cust_name" /></td>
+        <td class="header-label">地址</td>
+        <td colspan="3"><input class="cell-input text-left" list="dl_addr" data-key="cust_addr" /></td>
+      </tr>
+      <tr style="height: 6.8mm;">
+        <td class="header-label">貨交客戶</td>
+        <td><input class="cell-input" list="dl_cust_code" data-key="ship_cust_code" /></td>
+        <td class="header-label">名稱</td>
+        <td><input class="cell-input text-left" list="dl_cust_name" data-key="ship_cust_name" /></td>
+        <td class="header-label">地址</td>
+        <td><input class="cell-input text-left" list="dl_addr" data-key="ship_cust_addr" /></td>
+        <td class="header-label">TEL</td>
+        <td><input class="cell-input text-left" list="dl_tel" data-key="ship_cust_tel" /></td>
+      </tr>
+      <tr style="height: 6.8mm;">
+        <td class="header-label">送貨地點</td>
+        <td><input class="cell-input" list="dl_ship_loc" data-key="ship_loc" /></td>
+        <td class="header-label">名稱</td>
+        <td><input class="cell-input text-left" list="dl_cust_name" data-key="ship_loc_name" /></td>
+        <td class="header-label">地址</td>
+        <td><input class="cell-input text-left" list="dl_addr" data-key="ship_loc_addr" /></td>
+        <td class="header-label">TEL</td>
+        <td><input class="cell-input text-left" list="dl_tel" data-key="ship_loc_tel" /></td>
+      </tr>
+    </table>
+
+    <!-- 3. 條件勾選與彙總列 -->
+    <table class="form-table" style="margin-bottom: -1px;">
+      <colgroup>
+        <col style="width: 24mm;" />
+        <col style="width: 24mm;" />
+        <col style="width: 24mm;" />
+        <col style="width: 24mm;" />
+        <col style="width: 24mm;" />
+        <col style="width: 45mm;" />
+        <col style="width: 45mm;" />
+        <col style="width: 79mm;" />
+      </colgroup>
+      <tr style="height: 6.2mm;">
+        <td class="text-center"><span class="chk-item" data-chk="opt_assign"><span>指　定</span><span class="chk-box"></span></span></td>
+        <td class="text-center"><span class="chk-item" data-chk="opt_knife"><span>配　刀</span><span class="chk-box"></span></span></td>
+        <td class="text-center"><span class="chk-item" data-chk="opt_promo"><span>促　銷</span><span class="chk-box"></span></span></td>
+        <td class="text-center"><span class="chk-item" data-chk="opt_drawing"><span>附　圖</span><span class="chk-box"></span></span></td>
+        <td class="text-center"><span class="chk-item" data-chk="opt_cutclean"><span>切　清</span><span class="chk-box"></span></span></td>
+        <td class="header-label" style="letter-spacing: 0.35em;">訂單重量</td>
+        <td class="header-label" style="letter-spacing: 0.35em;">累計張數</td>
+        <td class="header-label" style="letter-spacing: 0.55em;">累計重量</td>
+      </tr>
+      <tr style="height: 6.2mm;">
+        <td class="text-center"><span class="chk-item" data-chk="opt_agree"><span>同　意</span><span class="chk-box"></span></span></td>
+        <td class="text-center"><span class="chk-item" data-chk="opt_cert_in"><span>進　證</span><span class="chk-box"></span></span></td>
+        <td class="text-center"><span class="chk-item" data-chk="opt_cert_mat"><span>材　證</span><span class="chk-box"></span></span></td>
+        <td class="text-center"><span class="chk-item" data-chk="opt_bonded"><span>保　稅</span><span class="chk-box"></span></span></td>
+        <td class="text-center"><span class="chk-item" data-chk="opt_cut_behalf"><span>代　切</span><span class="chk-box"></span></span></td>
+        <td><input class="cell-input" list="dl_weight" data-key="total_order_weight" /></td>
+        <td><input class="cell-input" list="dl_qty" data-key="total_sheets" /></td>
+        <td><input class="cell-input" list="dl_weight" data-key="total_weight" /></td>
+      </tr>
+    </table>
+
+    <!-- 4. 主內容區（左側表格群 + 右側側邊欄） -->
+    <div class="flex flex-1 min-h-0">
+
+      <!-- 左側主表格群 -->
+      <div class="flex flex-col" style="width: 245mm; flex-shrink: 0;">
+
+        <!-- 4A. 主明細表 (8列資料列) -->
+        <table class="form-table" style="flex: 1.55;">
+          <colgroup>
+            <col style="width: 10mm;" /> <!-- 項次 -->
+            <col style="width: 9mm;" />  <!-- 製程 -->
+            <col style="width: 9mm;" />  <!-- 機台 -->
+            <col style="width: 34mm;" /> <!-- 材質 -->
+            <col style="width: 42mm;" /> <!-- 規格 -->
+            <col style="width: 8mm;" />  <!-- 等級 -->
+            <col style="width: 10mm;" /> <!-- PCE -->
+            <col style="width: 12mm;" /> <!-- 數量 -->
+            <col style="width: 16mm;" /> <!-- 重量 -->
+            <col style="width: 15mm;" /> <!-- 單價 -->
+            <col style="width: 26mm;" /> <!-- 交期 -->
+            <col style="width: 54mm;" /> <!-- 備註(配) -->
+          </colgroup>
+          <thead>
+            <tr style="height: 6mm;">
+              <th class="header-label">項次</th>
+              <th class="header-label">製程</th>
+              <th class="header-label">機台</th>
+              <th class="header-label">材　　質</th>
+              <th class="header-label">規　　格</th>
+              <th class="header-label">等級</th>
+              <th class="header-label">PCE</th>
+              <th class="header-label">數量</th>
+              <th class="header-label">重　量</th>
+              <th class="header-label">單價</th>
+              <th class="header-label">交　期</th>
+              <th class="header-label">備　　　註(配)</th>
+            </tr>
+          </thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+
+        <!-- 4B. 計價說明區 (4列資料列) -->
+        <table class="form-table" style="margin-top: -1px; flex: 0.9;">
+          <colgroup>
+            <col style="width: 7mm;" />  <!-- 直書標題 -->
+            <col style="width: 10mm;" /> <!-- 項次 -->
+            <col style="width: 16mm;" /> <!-- 計價方式 -->
+            <col style="width: 14mm;" /> <!-- 單價 -->
+            <col style="width: 14mm;" /> <!-- 公斤價 -->
+            <col style="width: 14mm;" /> <!-- 牌價 -->
+            <col style="width: 11mm;" /> <!-- 附價 -->
+            <col style="width: 11mm;" /> <!-- 損耗 -->
+            <col style="width: 11mm;" /> <!-- 切工 -->
+            <col style="width: 11mm;" /> <!-- 表面 -->
+            <col style="width: 11mm;" /> <!-- 貼皮 -->
+            <col style="width: 11mm;" /> <!-- 包裝 -->
+            <col style="width: 11mm;" /> <!-- 運費 -->
+            <col style="width: 12mm;" /> <!-- 同意書 -->
+            <col style="width: 11mm;" /> <!-- 授權 -->
+            <col style="width: 12mm;" /> <!-- 毛利 -->
+            <col style="width: 58mm;" /> <!-- 備註 -->
+          </colgroup>
+          <thead>
+            <tr style="height: 6mm;">
+              <td rowspan="5" class="header-label"><div class="vertical-text">計價說明</div></td>
+              <th class="header-label">項次</th>
+              <th class="header-label">計價方式</th>
+              <th class="header-label">單價</th>
+              <th class="header-label">公斤價</th>
+              <th class="header-label">牌價</th>
+              <th class="header-label">附價</th>
+              <th class="header-label">損耗</th>
+              <th class="header-label">切工</th>
+              <th class="header-label">表面</th>
+              <th class="header-label">貼皮</th>
+              <th class="header-label">包裝</th>
+              <th class="header-label">運費</th>
+              <th class="header-label">同意書</th>
+              <th class="header-label">授權</th>
+              <th class="header-label">毛利</th>
+              <th class="header-label">備　　　註</th>
+            </tr>
+          </thead>
+          <tbody id="pricingBody"></tbody>
+        </table>
+
+        <!-- 4C. 品管包裝區 (3列資料列) -->
+        <table class="form-table" style="margin-top: -1px; flex: 0.78;">
+          <colgroup>
+            <col style="width: 7mm;" />  <!-- 直書標題 -->
+            <col style="width: 16mm;" /> <!-- 項目 -->
+            <col style="width: 13mm;" /> <!-- 厚度 -->
+            <col style="width: 13mm;" /> <!-- 寬度 -->
+            <col style="width: 13mm;" /> <!-- 長度 -->
+            <col style="width: 9mm;" />  <!-- 對角 -->
+            <col style="width: 9mm;" />  <!-- 毛邊 -->
+            <col style="width: 9mm;" />  <!-- 片數 -->
+            <col style="width: 9mm;" />  <!-- 件數 -->
+            <col style="width: 9mm;" />  <!-- 紙筒 -->
+            <col style="width: 9mm;" />  <!-- 附紙 -->
+            <col style="width: 9mm;" />  <!-- 內徑 -->
+            <col style="width: 8mm;" />  <!-- 平坦 -->
+            <col style="width: 8mm;" />  <!-- 表面 -->
+            <col style="width: 8mm;" />  <!-- 亮度 -->
+            <col style="width: 8mm;" />  <!-- 硬度 -->
+            <col style="width: 8mm;" />  <!-- 修邊 -->
+            <col style="width: 8mm;" />  <!-- 包裝 -->
+            <col style="width: 8mm;" />  <!-- 鐵架 -->
+            <col style="width: 8mm;" />  <!-- 煙燻 -->
+            <col style="width: 8mm;" />  <!-- 井字 -->
+            <col style="width: 8mm;" />  <!-- 紙板 -->
+            <col style="width: 40mm;" /> <!-- 合約號碼 -->
+          </colgroup>
+          <thead>
+            <tr style="height: 8.5mm;">
+              <td rowspan="4" class="header-label"><div class="vertical-text">品管包裝</div></td>
+              <th class="header-label">項　目</th>
+              <th class="header-label">厚<br />+ —<br />度</th>
+              <th class="header-label">寬<br />+ —<br />度</th>
+              <th class="header-label">長<br />+ —<br />度</th>
+              <th class="header-label">對<br />角</th>
+              <th class="header-label">毛<br />邊</th>
+              <th class="header-label">片<br />數</th>
+              <th class="header-label">件<br />數</th>
+              <th class="header-label">紙<br />筒</th>
+              <th class="header-label">附<br />紙</th>
+              <th class="header-label">內<br />徑</th>
+              <th class="header-label">平<br />坦</th>
+              <th class="header-label">表<br />面</th>
+              <th class="header-label">亮<br />度</th>
+              <th class="header-label">硬<br />度</th>
+              <th class="header-label">修<br />邊</th>
+              <th class="header-label">包<br />裝</th>
+              <th class="header-label">鐵<br />架</th>
+              <th class="header-label">煙<br />燻</th>
+              <th class="header-label">井<br />字</th>
+              <th class="header-label">紙<br />板</th>
+              <th class="header-label">合　約　號　碼</th>
+            </tr>
+          </thead>
+          <tbody id="qcBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 右側側邊欄 -->
+      <div class="sidebar flex-1">
+        <!-- 付款型態 & 方式 -->
+        <div>
+          <div class="flex justify-between font-bold border-b border-black/30 pb-0.5 mb-0.5">
+            <span>付款型態</span>
+            <span>方式</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-1 gap-y-0.5">
+            <span class="chk-item" data-chk="pay_1"><span class="chk-box"></span>1.貨到後</span>
+            <span class="chk-item" data-chk="pm_1"><span class="chk-box"></span>1.自票</span>
+            <span class="chk-item" data-chk="pay_2"><span class="chk-box"></span>2.驗收後</span>
+            <span class="chk-item" data-chk="pm_2"><span class="chk-box"></span>2.客票</span>
+            <span class="chk-item" data-chk="pay_3"><span class="chk-box"></span>3.出貨前</span>
+            <span class="chk-item" data-chk="pm_3"><span class="chk-box"></span>3.現金</span>
+            <span class="chk-item" data-chk="pay_4"><span class="chk-box"></span>4.月結帳</span>
+            <span class="chk-item" data-chk="pm_4"><span class="chk-box"></span>4.電匯</span>
+            <span class="chk-item" data-chk="pay_5"><span class="chk-box"></span>5.內部往來</span>
+            <span class="chk-item" data-chk="pm_5"><span class="chk-box"></span>5.LC</span>
+            <span class="chk-item" data-chk="pay_6"><span class="chk-box"></span>6.隨貨即收</span>
+            <span class="chk-item" data-chk="pm_6"><span class="chk-box"></span>6.其他</span>
+          </div>
+        </div>
+
+        <!-- 天數 / 發票 -->
+        <div class="space-y-1">
+          <div class="flex items-center gap-1">
+            <span>天數</span>
+            <input class="cell-input border-b border-black" style="width: 24mm; height: 4.5mm; border-bottom: 1px solid #000;" list="dl_days" data-key="pay_days" />
+            <span>天</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <span>發票</span>
+            <input class="cell-input border-b border-black" style="width: 14mm; height: 4.5mm; border-bottom: 1px solid #000;" list="dl_inv_copies" data-key="inv_copies" />
+            <span>聯</span>
+            <span class="font-bold ml-auto">稅別</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-1 gap-y-0.5">
+            <span class="chk-item" data-chk="inv_1"><span class="chk-box"></span>1.公司開立</span>
+            <span></span>
+            <span class="chk-item" data-chk="inv_2"><span class="chk-box"></span>2.工廠開立</span>
+            <span class="chk-item" data-chk="tax_55"><span class="chk-box"></span>5.5%</span>
+            <span class="chk-item" data-chk="inv_3"><span class="chk-box"></span>3.送回業務</span>
+            <span class="chk-item" data-chk="tax_0"><span class="chk-box"></span>0.0%</span>
+            <span class="chk-item" data-chk="inv_4"><span class="chk-box"></span>4.驗收開立</span>
+            <span class="chk-item" data-chk="tax_n"><span class="chk-box"></span>N.免稅</span>
+            <span class="chk-item" data-chk="inv_5"><span class="chk-box"></span>5.預開發票</span>
+            <span></span>
+            <span class="chk-item" data-chk="inv_7"><span class="chk-box"></span>7.分公司開</span>
+            <span></span>
+            <span class="chk-item" data-chk="inv_8"><span class="chk-box"></span>8.彙總開立</span>
+            <span></span>
+          </div>
+        </div>
+
+        <!-- 出貨 -->
+        <div>
+          <div class="font-bold border-b border-black/30 pb-0.5 mb-0.5">出貨</div>
+          <div class="grid grid-cols-2 gap-x-1 gap-y-0.5">
+            <span class="chk-item" data-chk="ship_1"><span class="chk-box"></span>1.連絡業務</span>
+            <span class="chk-item" data-chk="tool_1"><span class="chk-box"></span>1.天車</span>
+            <span class="chk-item" data-chk="ship_2"><span class="chk-box"></span>2.連絡客戶</span>
+            <span class="chk-item" data-chk="tool_2"><span class="chk-box"></span>2.堆高</span>
+            <span class="chk-item" data-chk="ship_3"><span class="chk-box"></span>3.自行出貨</span>
+            <span class="chk-item" data-chk="tool_3"><span class="chk-box"></span>3.手推</span>
+            <span class="chk-item" data-chk="ship_9"><span class="chk-box"></span>9.自提</span>
+            <span class="chk-item" data-chk="tool_4"><span class="chk-box"></span>4.人工</span>
+          </div>
+        </div>
+
+        <!-- 不印單價 -->
+        <div class="py-0.5">
+          <span class="chk-item font-bold" data-chk="no_print_price"><span class="chk-box"></span>不印單價</span>
+        </div>
+
+        <!-- 用途 -->
+        <div>
+          <div class="font-bold border-b border-black/30 pb-0.5 mb-0.5">用途</div>
+          <div class="grid grid-cols-2 gap-x-1 gap-y-0.5">
+            <span class="chk-item" data-chk="use_1"><span class="chk-box"></span>1.研磨</span>
+            <span class="chk-item" data-chk="use_6"><span class="chk-box"></span>6.製管</span>
+            <span class="chk-item" data-chk="use_2"><span class="chk-box"></span>2.抽製</span>
+            <span class="chk-item" data-chk="use_7"><span class="chk-box"></span>7.焊接</span>
+            <span class="chk-item" data-chk="use_3"><span class="chk-box"></span>3.沖壓</span>
+            <span class="chk-item" data-chk="use_8"><span class="chk-box"></span>8.製網</span>
+            <span class="chk-item" data-chk="use_4"><span class="chk-box"></span>4.鉗工</span>
+            <span class="chk-item" data-chk="use_9"><span class="chk-box"></span>9.上光</span>
+            <span class="chk-item" data-chk="use_5"><span class="chk-box"></span>5.蝕花</span>
+            <span class="chk-item" data-chk="use_10"><span class="chk-box"></span>10.捲門</span>
+          </div>
+          <div class="flex items-center gap-1 mt-1">
+            <span>其他</span>
+            <input class="cell-input text-left" style="height: 4.5mm; border-bottom: 1px solid #000;" list="dl_use_other" data-key="use_other" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 底部簽核列 -->
+    <div class="sign-row">
+      <div class="sign-col"><span class="sign-label">總經理</span><input class="sign-input" list="dl_staff" data-key="sign_gm" /></div>
+      <div class="sign-col"><span class="sign-label">業務部門</span><input class="sign-input" list="dl_staff" data-key="sign_sales_dept" /></div>
+      <div class="sign-col"><span class="sign-label">業管部</span><input class="sign-input" list="dl_staff" data-key="sign_mgr" /></div>
+      <div class="sign-col"><span class="sign-label">業務部</span><input class="sign-input" list="dl_staff" data-key="sign_sales" /></div>
+      <div class="sign-col"><span class="sign-label">課主管</span><input class="sign-input" list="dl_staff" data-key="sign_sup" /></div>
+      <div class="sign-col"><span class="sign-label">業務</span><input class="sign-input" list="dl_staff" data-key="sign_rep" /></div>
+      <div class="flex items-center justify-end font-bold text-xs tracking-wider" style="width: 24mm;">
+        B701-01D
+      </div>
+    </div>
+  </div>
+
+  <!-- 動態產生的 datalist 容器 -->
+  <div id="datalistContainer"></div>
+
+  <script>
+    const STORAGE_KEY_MENUS = "b701_01d_menus_v1";
+
+    // 預設下拉選單選項（來自工廠常見用語與範例圖片）
+    const DEFAULT_MENUS = {
+      order_type: ["11", "12", "21"],
+      factory: ["A廠", "B廠", "一廠", "二廠"],
+      order_no: ["EIS", "EIG"],
+      year: ["26", "25", "27"],
+      month: ["01","02","03","04","05","06","07","08","09","10","11","12"],
+      day: Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")),
+      cust_code: ["24891559", "27181670"],
+      cust_name: ["豪竑", "鋒春"],
+      addr: [],
+      tel: [],
+      ship_loc: ["9999"],
+      weight: ["1800", "4122", "16074"],
+      qty: ["1", "2", "6", "7"],
+      item_no: ["A1", "A2", "A3", "A4", "A5", "A6", "A"],
+      process: ["0", "1", "2"],
+      machine: ["S", "L", "C"],
+      material: ["304# HL-O-", "304# BA-TE", "304# 2B", "304# NO.1", "430# BA", "316L"],
+      spec: ["2.0 x 1250 x C", "x 15 x C", "x 94 x C", "x 244 x C", "x 285 x C", "x 48 x C", "1.2 x 1248 x C", "1.2 x 802 x C"],
+      grade: ["1", "0", "2"],
+      pce: ["C4", "C2", "C1"],
+      price: ["75", "90", "76.3", "73.4", "89.3", "76.4"],
+      delivery: ["261007", "777777"],
+      note: ["配料", "急件", "廠內自取"],
+      pricing_method: ["kg", "pcs", "m", "式"],
+      num_small: ["0.7", "1.7", "1.8", "8.9", "+0.5", "-2.5", "0"],
+      qc_mark: ["✓", "✗", "1/1", "1", "2", "3", "F/F", "✓/+", "✗/✓"],
+      days: ["10", "30", "60", "90"],
+      inv_copies: ["2", "3"],
+      contract_no: [],
+      use_other: [],
+      staff: ["王", "林", "陳", "李"]
+    };
+
+    let menus = loadMenus();
+
+    function loadMenus() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_MENUS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...DEFAULT_MENUS, ...parsed };
+        }
+      } catch (e) {
+        console.warn("讀取選單失敗，使用預設值", e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_MENUS));
+    }
+
+    function saveMenusToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_MENUS, JSON.stringify(menus));
+      } catch (e) {
+        console.warn("儲存選單失敗", e);
+      }
+    }
+
+    // 渲染所有 <datalist>
+    function renderDatalists() {
+      const container = document.getElementById("datalistContainer");
+      container.innerHTML = "";
+      Object.keys(menus).forEach((key) => {
+        const dl = document.createElement("datalist");
+        dl.id = "dl_" + key;
+        const arr = Array.isArray(menus[key]) ? menus[key] : [];
+        arr.forEach((val) => {
+          const opt = document.createElement("option");
+          opt.value = val;
+          dl.appendChild(opt);
+        });
+        container.appendChild(dl);
+      });
+    }
+
+    // 自動把使用者輸入的新值存入對應的 datalist
+    function autoLearnValue(inputEl) {
+      const val = inputEl.value.trim();
+      const listId = inputEl.getAttribute("list");
+      if (!val || !listId) return;
+      const key = listId.replace(/^dl_/, "");
+      if (!menus[key]) menus[key] = [];
+      if (!menus[key].includes(val)) {
+        menus[key].push(val);
+        saveMenusToStorage();
+        const dl = document.getElementById(listId);
+        if (dl) {
+          const opt = document.createElement("option");
+          opt.value = val;
+          dl.appendChild(opt);
+        }
+      }
+    }
+
+    // 產生主明細表 8 列
+    function buildDetailRows() {
+      const tbody = document.getElementById("detailBody");
+      const cols = [
+        { k: "item", l: "dl_item_no" },
+        { k: "proc", l: "dl_process" },
+        { k: "mach", l: "dl_machine" },
+        { k: "mat", l: "dl_material", cls: "text-left" },
+        { k: "spec", l: "dl_spec", cls: "text-left" },
+        { k: "grade", l: "dl_grade" },
+        { k: "pce", l: "dl_pce" },
+        { k: "qty", l: "dl_qty" },
+        { k: "wt", l: "dl_weight" },
+        { k: "price", l: "dl_price" },
+        { k: "deliv", l: "dl_delivery" },
+        { k: "note", l: "dl_note", cls: "text-left" }
+      ];
+      for (let i = 0; i < 8; i++) {
+        const tr = document.createElement("tr");
+        cols.forEach((c) => {
+          const td = document.createElement("td");
+          const inp = document.createElement("input");
+          inp.className = "cell-input " + (c.cls || "");
+          inp.setAttribute("list", c.l);
+          inp.dataset.key = `d_${i}_${c.k}`;
+          td.appendChild(inp);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    // 產生計價說明 4 列
+    function buildPricingRows() {
+      const tbody = document.getElementById("pricingBody");
+      const cols = [
+        { k: "item", l: "dl_item_no" },
+        { k: "method", l: "dl_pricing_method" },
+        { k: "price", l: "dl_price" },
+        { k: "kg_price", l: "dl_price" },
+        { k: "list_price", l: "dl_price" },
+        { k: "extra", l: "dl_num_small" },
+        { k: "loss", l: "dl_num_small" },
+        { k: "cut", l: "dl_num_small" },
+        { k: "surf", l: "dl_num_small" },
+        { k: "film", l: "dl_num_small" },
+        { k: "pack", l: "dl_num_small" },
+        { k: "freight", l: "dl_num_small" },
+        { k: "agree", l: "dl_note" },
+        { k: "auth", l: "dl_note" },
+        { k: "profit", l: "dl_num_small" },
+        { k: "note", l: "dl_note", cls: "text-left" }
+      ];
+      for (let i = 0; i < 4; i++) {
+        const tr = document.createElement("tr");
+        cols.forEach((c) => {
+          const td = document.createElement("td");
+          const inp = document.createElement("input");
+          inp.className = "cell-input " + (c.cls || "");
+          inp.setAttribute("list", c.l);
+          inp.dataset.key = `p_${i}_${c.k}`;
+          td.appendChild(inp);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    // 產生品管包裝 3 列（最後一欄「合約號碼」合併跨 3 列）
+    function buildQcRows() {
+      const tbody = document.getElementById("qcBody");
+      const cols = [
+        "item", "thick", "width", "len", "diag", "burr",
+        "sheets", "pcs", "tube", "paper", "id",
+        "flat", "surf", "bright", "hard", "trim",
+        "pack", "frame", "fumig", "cross", "board"
+      ];
+      for (let i = 0; i < 3; i++) {
+        const tr = document.createElement("tr");
+        cols.forEach((k) => {
+          const td = document.createElement("td");
+          const inp = document.createElement("input");
+          inp.className = "cell-input";
+          inp.setAttribute("list", k === "item" ? "dl_item_no" : "dl_qc_mark");
+          inp.dataset.key = `q_${i}_${k}`;
+          td.appendChild(inp);
+          tr.appendChild(td);
+        });
+        if (i === 0) {
+          const tdContract = document.createElement("td");
+          tdContract.rowSpan = 3;
+          const inp = document.createElement("input");
+          inp.className = "cell-input";
+          inp.setAttribute("list", "dl_contract_no");
+          inp.dataset.key = "contract_no";
+          tdContract.appendChild(inp);
+          tr.appendChild(tdContract);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    // 綁定所有點擊勾選方框與自動記憶事件
+    function bindInteractions() {
+      document.querySelectorAll(".chk-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          el.classList.toggle("checked");
+        });
+      });
+      document.querySelectorAll("input.cell-input").forEach((inp) => {
+        inp.addEventListener("change", () => autoLearnValue(inp));
+        inp.addEventListener("blur", () => autoLearnValue(inp));
+      });
+    }
+
+    function setVal(key, val) {
+      const el = document.querySelector(`[data-key="${key}"]`);
+      if (el) el.value = val;
+    }
+
+    function setChk(chkKey, checked) {
+      const el = document.querySelector(`.chk-item[data-chk="${chkKey}"]`);
+      if (el) el.classList.toggle("checked", !!checked);
+    }
+
+    // 載入第一張圖（豪竑）範例資料
+    function loadSampleData() {
+      clearForm(false);
+      setVal("order_type", "11");
+      setVal("order_no", "EIS");
+      setVal("year", "26");
+      setVal("month", "10");
+      setVal("day", "01");
+      setVal("cust_code", "24891559");
+      setVal("cust_name", "豪竑");
+      setVal("ship_loc", "9999");
+
+      setChk("opt_cut_behalf", true);
+      setVal("total_order_weight", "1800");
+      setVal("total_sheets", "1");
+      setVal("total_weight", "1800");
+
+      const details = [
+        ["A1", "0", "", "304# HL-O-", "2.0 x 1250 x C", "1", "", "1", "1800", "75", "", ""],
+        ["A2", "1", "S", "", "x 15 x C", "1", "C4", "1", "22", "", "261007", ""],
+        ["A3", "1", "S", "", "x 94 x C", "0", "C4", "7", "948", "", "261007", ""],
+        ["A4", "1", "S", "", "x 244 x C", "0", "C4", "1", "351", "", "261007", ""],
+        ["A5", "1", "S", "", "x 285 x C", "0", "C4", "1", "410", "", "261007", ""],
+        ["A6", "1", "S", "", "x 48 x C", "1", "C4", "1", "69", "", "261007", ""]
+      ];
+      const keys = ["item","proc","mach","mat","spec","grade","pce","qty","wt","price","deliv","note"];
+      details.forEach((row, i) => {
+        row.forEach((v, j) => setVal(`d_${i}_${keys[j]}`, v));
+      });
+
+      setVal("p_0_item", "A1");
+      setVal("p_0_method", "kg");
+      setVal("p_0_price", "75");
+      setVal("p_0_kg_price", "76.3");
+      setVal("p_0_list_price", "73.4");
+      setVal("p_0_cut", "0.7");
+      setVal("p_0_surf", "1.7");
+      setVal("p_0_profit", "+0.5");
+
+      setVal("q_0_item", "A2/A3/A4");
+      setVal("q_0_pcs", "1/1/1");
+      setVal("q_0_tube", "✗");
+      setVal("q_0_paper", "✗");
+      setVal("q_0_flat", "✓");
+      setVal("q_0_surf", "✓");
+      setVal("q_0_trim", "✗/✓");
+      setVal("q_0_pack", "F/F");
+
+      setVal("q_1_item", "A5/A6");
+      setVal("q_1_pcs", "1/1");
+      setVal("q_1_tube", "✗");
+      setVal("q_1_paper", "✗");
+      setVal("q_1_flat", "✓");
+      setVal("q_1_surf", "✓");
+      setVal("q_1_trim", "✓/✗");
+      setVal("q_1_pack", "F/F");
+
+      setChk("pay_4", true);
+      setChk("pm_1", true);
+      setVal("pay_days", "10");
+      setVal("inv_copies", "3");
+      setChk("inv_2", true);
+      setChk("tax_55", true);
+      setChk("ship_3", true);
+      setChk("use_3", true);
+      setVal("sign_sup", "王");
+
+      showToast("已載入「豪竑」範例訂貨單資料");
+    }
+
+    function clearForm(notify = true) {
+      document.querySelectorAll("input.cell-input, input.sign-input").forEach((el) => {
+        el.value = "";
+      });
+      document.querySelectorAll(".chk-item.checked").forEach((el) => {
+        el.classList.remove("checked");
+      });
+      if (notify) showToast("已清空表單內容");
+    }
+
+    // 選單管理 Modal
+    function openMenuModal() {
+      document.getElementById("menuJsonText").value = JSON.stringify(menus, null, 2);
+      const modal = document.getElementById("menuModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeMenuModal() {
+      const modal = document.getElementById("menuModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+    function saveMenuJson() {
+      try {
+        const parsed = JSON.parse(document.getElementById("menuJsonText").value);
+        menus = parsed;
+        saveMenusToStorage();
+        renderDatalists();
+        closeMenuModal();
+        showToast("已更新並儲存下拉選單");
+      } catch (e) {
+        showToast("JSON 格式錯誤：" + e.message);
+      }
+    }
+    function exportMenuJson() {
+      const blob = new Blob([JSON.stringify(menus, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "b701_01d_menus.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("已下載 JSON 選單檔");
+    }
+    function resetDefaultMenu() {
+      menus = JSON.parse(JSON.stringify(DEFAULT_MENUS));
+      saveMenusToStorage();
+      renderDatalists();
+      document.getElementById("menuJsonText").value = JSON.stringify(menus, null, 2);
+      showToast("已還原為預設下拉選單");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("opacity-0"), 2500);
+    }
+
+    // 初始化
+    buildDetailRows();
+    buildPricingRows();
+    buildQcRows();
+    renderDatalists();
+    bindInteractions();
+  </script>
+</body>
+</html>
